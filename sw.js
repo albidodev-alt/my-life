@@ -1,9 +1,10 @@
 // ========================================
-// MY LIFE - SERVICE WORKER v2.3
+// MY LIFE - SERVICE WORKER v2.4
 // (Updated: Cache Version + PM Fix + Better Error Handling)
 // ========================================
 
-const CACHE_VERSION = 'v2.3';
+// ✅ تم تغيير الإصدار إلى 2.4 لإجبار المتصفح على مسح الكاش القديم
+const CACHE_VERSION = 'v2.4';
 const CACHE_NAME = `my-life-${CACHE_VERSION}`;
 const RUNTIME_CACHE = `runtime-${CACHE_VERSION}`;
 
@@ -376,4 +377,4 @@ self.addEventListener('message', function (event) {
   }
 });
 
-console.log(`✅ Service Worker ${CACHE_VERSION} loaded successfully! (v2.3 - PM Fix)`);
+console.log(`✅ Service Worker ${CACHE_VERSION} loaded successfully! (v2.4 - Cache Reset)`);

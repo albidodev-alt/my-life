@@ -780,84 +780,114 @@ function renderEventsPage() {
   let currentYearState = currentYear;
   let currentMonthState = currentMonth;
 
-  // ========================================
-  // ✅ renderCalendar
-  // ========================================
-  function renderCalendar(year, month) {
-    const daysEl = document.getElementById("calendar-days");
-    const label = document.getElementById("calendar-label");
-    if (!daysEl) return;
+ // ========================================
+// ✅ renderCalendar (النسخة الأصلية + التعديل المطلوب)
+// ========================================
+function renderCalendar(year, month) {
+  const daysEl = document.getElementById("calendar-days");
+  const label = document.getElementById("calendar-label");
+  if (!daysEl) return;
 
-    const monthNames = ["January", "February", "March", "April", "May", "June",
-                        "July", "August", "September", "October", "November", "December"];
-    label.textContent = monthNames[month - 1] + " " + year;
+  const monthNames = ["January", "February", "March", "April", "May", "June",
+                      "July", "August", "September", "October", "November", "December"];
+  label.textContent = monthNames[month - 1] + " " + year;
 
-    const firstDay = new Date(year, month - 1, 1).getDay();
-    const daysInMonth = new Date(year, month, 0).getDate();
-    const today = new Date();
-    const todayStr = today.getFullYear() + '-' +
-                     String(today.getMonth() + 1).padStart(2, '0') + '-' +
-                     String(today.getDate()).padStart(2, '0');
+  const firstDay = new Date(year, month - 1, 1).getDay();
+  const daysInMonth = new Date(year, month, 0).getDate();
+  const today = new Date();
+  const todayStr = today.getFullYear() + '-' +
+                   String(today.getMonth() + 1).padStart(2, '0') + '-' +
+                   String(today.getDate()).padStart(2, '0');
 
-    const allEvents = getAllEvents();
-    const eventsThisMonth = getEventsByMonth(allEvents, year, month);
-    const eventDates = new Set(eventsThisMonth.map(e => e.date));
+  const allEvents = getAllEvents();
+  const eventsThisMonth = getEventsByMonth(allEvents, year, month);
+  const eventDates = new Set(eventsThisMonth.map(e => e.date));
 
-    const pinnedDates = new Set();
-    eventsThisMonth.forEach(e => {
-      if (e.pinned) pinnedDates.add(e.date);
-    });
+  const pinnedDates = new Set();
+  eventsThisMonth.forEach(e => {
+    if (e.pinned) pinnedDates.add(e.date);
+  });
 
-    const fragment = document.createDocumentFragment();
+  const fragment = document.createDocumentFragment();
 
-    for (let i = 0; i < firstDay; i++) {
-      const empty = document.createElement("div");
-      empty.className = "calendar-day-empty";
-      fragment.appendChild(empty);
-    }
-
-    for (let day = 1; day <= daysInMonth; day++) {
-      const dayDiv = document.createElement("div");
-      const dateStr = year + '-' + String(month).padStart(2, '0') + '-' + String(day).padStart(2, '0');
-      const isToday = dateStr === todayStr;
-      const hasEvent = eventDates.has(dateStr);
-      const hasPinned = pinnedDates.has(dateStr);
-
-      dayDiv.className = "calendar-day";
-      if (isToday) dayDiv.classList.add("calendar-day-today");
-      if (hasEvent) dayDiv.classList.add("calendar-day-has-event");
-      if (hasPinned) dayDiv.classList.add("calendar-day-pinned");
-
-      dayDiv.textContent = day;
-
-      if (hasPinned) {
-        const pinIcon = document.createElement("span");
-        pinIcon.className = "calendar-pin-icon";
-        pinIcon.innerHTML = '<span data-lucide="pin" style="width: 10px; height: 10px; fill: var(--primary); stroke: var(--primary);"></span>';
-        dayDiv.appendChild(pinIcon);
-      }
-
-      // ========================================
-      // ✅ سلوك الضغط على اليوم (جديد)
-      // ========================================
-      dayDiv.addEventListener("click", function() {
-        const eventsOnDay = getEventsByDate(getAllEvents(), dateStr);
-
-        if (eventsOnDay.length > 0) {
-          // ✅ يوجد أحداث → نافذة التفاصيل (فيها زر إضافة)
-          openEventDetailsModal(eventsOnDay, dateStr);
-        } else {
-          // ✅ فارغ → نافذة الإضافة السريعة
-          openQuickAddEventModal(dateStr);
-        }
-      });
-
-      fragment.appendChild(dayDiv);
-    }
-
-    daysEl.replaceChildren(fragment);
+  for (let i = 0; i < firstDay; i++) {
+    const empty = document.createElement("div");
+    empty.className = "calendar-day-empty";
+    fragment.appendChild(empty);
   }
 
+  for (let day = 1; day <= daysInMonth; day++) {
+    const dayDiv = document.createElement("div");
+    const dateStr = year + '-' + String(month).padStart(2, '0') + '-' + String(day).padStart(2, '0');
+    const isToday = dateStr === todayStr;
+    const hasEvent = eventDates.has(dateStr);
+    const hasPinned = pinnedDates.has(dateStr);
+
+    dayDiv.className = "calendar-day";
+    if (isToday) dayDiv.classList.add("calendar-day-today");
+    if (hasEvent) dayDiv.classList.add("calendar-day-has-event");
+    if (hasPinned) dayDiv.classList.add("calendar-day-pinned");
+
+    dayDiv.textContent = day;
+
+    // ========================================
+    // ✅ التعديل: يظهر فقط إذا كان اليوم الحالي هو 15 ديسمبر
+    // ========================================
+    const isSpecialDay = isToday && (month === 12 && day === 15);
+    
+    if (isSpecialDay) {
+      dayDiv.classList.add("calendar-day-special");
+      
+      dayDiv.style.setProperty("background", "rgba(245, 158, 11, 0.1)", "important");
+      dayDiv.style.setProperty("background-image", "none", "important"); 
+      dayDiv.style.setProperty("border", "2px solid #f59e0b", "important"); 
+      dayDiv.style.setProperty("border-radius", "8px", "important");
+      dayDiv.style.setProperty("box-shadow", "0 0 10px rgba(245, 158, 11, 0.6)", "important");
+      dayDiv.style.position = "relative";
+      dayDiv.style.overflow = "visible";
+      dayDiv.style.setProperty("color", "#f59e0b", "important");
+      dayDiv.style.setProperty("font-weight", "800", "important");
+      dayDiv.style.setProperty("text-shadow", "0 0 8px rgba(245, 158, 11, 0.8)", "important");
+
+      const starIcon = document.createElement("span");
+      starIcon.style.cssText = `
+        position: absolute;
+        top: 4px;
+        left: 4px;
+        z-index: 2;
+        pointer-events: none;
+        filter: drop-shadow(0 0 4px rgba(245, 158, 11, 0.9));
+        animation: specialTwinkle 2s ease-in-out infinite;
+      `;
+      starIcon.innerHTML = '<span data-lucide="sparkles" style="width: 14px; height: 14px; color: #f59e0b;"></span>';
+      dayDiv.appendChild(starIcon);
+    }
+
+    if (hasPinned) {
+      const pinIcon = document.createElement("span");
+      pinIcon.className = "calendar-pin-icon";
+      pinIcon.innerHTML = '<span data-lucide="pin" style="width: 10px; height: 10px; fill: var(--primary); stroke: var(--primary);"></span>';
+      dayDiv.appendChild(pinIcon);
+    }
+
+    // ========================================
+    // ✅ سلوك الضغط (الافتراضي كما هو)
+    // ========================================
+    dayDiv.addEventListener("click", function() {
+      const eventsOnDay = getEventsByDate(getAllEvents(), dateStr);
+
+      if (eventsOnDay.length > 0) {
+        openEventDetailsModal(eventsOnDay, dateStr);
+      } else {
+        openQuickAddEventModal(dateStr);
+      }
+    });
+
+    fragment.appendChild(dayDiv);
+  }
+
+  daysEl.replaceChildren(fragment);
+}
   // ========================================
   // ✅ createEventCard
   // ========================================

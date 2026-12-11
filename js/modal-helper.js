@@ -493,8 +493,10 @@ function createModalField(options = {}) {
   const field = document.createElement('div');
   field.className = 'modal-base-field';
 
+  // إنشاء الـ Label
+  let labelEl = null;
   if (label) {
-    const labelEl = document.createElement('label');
+    labelEl = document.createElement('label');
     labelEl.className = 'modal-base-label';
     labelEl.textContent = label + (required ? ' *' : '');
     labelEl.setAttribute('for', id);
@@ -521,7 +523,6 @@ function createModalField(options = {}) {
     });
   } else {
     // ✅ هنا التغيير الأساسي: type="search" بدل type="text"
-    // (Gboard لا يعرض password icons لحقول البحث)
     const effectiveType = (type === 'text') ? 'search' : type;
     input = document.createElement('input');
     input.type = effectiveType;
@@ -546,6 +547,11 @@ function createModalField(options = {}) {
     input.setAttribute('data-lpignore', 'true');
     input.setAttribute('data-1p-ignore', 'true');
     input.setAttribute('data-bwignore', 'true');
+  }
+
+  // 💥 السحر هنا: تحديث الـ label ليطابق الـ id الجديد الذي أنشأته دالة الحماية
+  if (labelEl && input.id) {
+    labelEl.setAttribute('for', input.id);
   }
 
   Object.entries(inputAttributes).forEach(([key, val]) => {

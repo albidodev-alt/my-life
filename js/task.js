@@ -1,6 +1,6 @@
 // ========================================
-// MY LIFE HUB - TASKS v2.5
-// (Lucide Icons + Priority/Difficulty Configs + Text Date Input)
+// MY LIFE HUB - TASKS v2.8
+// (Lucide Icons + Priority/Difficulty Configs + Text Date Input + Category Chips UI + A11y Fixed)
 // ========================================
 
 // ========================================
@@ -53,6 +53,16 @@ const DIFFICULTY_CONFIG = {
     color: '#e74c5e',
     bgColor: 'rgba(231, 76, 94, 0.10)'
   }
+};
+
+// ✅ إضافة إعدادات التصنيفات (ألوان وأيقونات)
+const CATEGORY_CONFIG = {
+  University: { icon: 'graduation-cap', color: '#4f8edb' },
+  Programming: { icon: 'code', color: '#8b5cf6' },
+  Fitness: { icon: 'dumbbell', color: '#f59e0b' },
+  Personal: { icon: 'user', color: '#22c55e' },
+  Work: { icon: 'briefcase', color: '#ef4444' },
+  Home: { icon: 'home', color: '#14b8a6' }
 };
 
 // ========================================
@@ -119,11 +129,9 @@ function parseDate(dateStr) {
 function isValidDateString(dateStr) {
   if (!dateStr || typeof dateStr !== 'string') return false;
   
-  // التحقق من الصيغة: YYYY-MM-DD
   const regex = /^\d{4}-\d{2}-\d{2}$/;
   if (!regex.test(dateStr)) return false;
   
-  // التحقق من صحة التاريخ الفعلي
   const parts = dateStr.split('-');
   const year = parseInt(parts[0], 10);
   const month = parseInt(parts[1], 10);
@@ -133,7 +141,6 @@ function isValidDateString(dateStr) {
   if (month < 1 || month > 12) return false;
   if (day < 1 || day > 31) return false;
   
-  // التحقق الدقيق (مثلاً: 31 فبراير غير صحيح)
   const date = new Date(year, month - 1, day);
   return (
     date.getFullYear() === year &&
@@ -177,7 +184,6 @@ function buildDateFieldWithShortcuts(options = {}) {
     showShortcuts = true
   } = options;
 
-  // ===== الحقل الأساسي =====
   const field = createModalField({
     id: id,
     label: label,
@@ -193,7 +199,6 @@ function buildDateFieldWithShortcuts(options = {}) {
     }
   });
 
-  // ===== إضافة أزرار الاختصارات =====
   if (showShortcuts) {
     const shortcutsRow = document.createElement('div');
     shortcutsRow.style.cssText = 'display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap;';
@@ -246,7 +251,6 @@ function buildDateFieldWithShortcuts(options = {}) {
     shortcutsRow.appendChild(createShortcutBtn(todayLabel, getTodayDateString(), 'sun'));
     shortcutsRow.appendChild(createShortcutBtn(tomorrowLabel, getTomorrowDateString(), 'arrow-right'));
 
-    // ✅ زر Clear
     const clearBtn = document.createElement('button');
     clearBtn.type = 'button';
     clearBtn.style.cssText = `
@@ -293,6 +297,99 @@ function buildDateFieldWithShortcuts(options = {}) {
 }
 
 // ========================================
+// ✅ دالة مساعدة لإنشاء أزرار التصنيفات (Chips) - مُصلحة
+// ========================================
+function buildCategoryChipsUI(initialCategory, modalBody) {
+  let selectedCategory = initialCategory || categoryOptions[0];
+
+  // ✅ استخدام div بدلاً من label لتجنب تحذير Accessibility
+  const categoryLabel = document.createElement("div");
+  categoryLabel.className = "modal-base-label";
+  categoryLabel.style.marginBottom = "8px";
+  categoryLabel.textContent = typeof t === 'function' ? t('category', 'Category') : 'Category';
+  modalBody.appendChild(categoryLabel);
+
+  const categoryContainer = document.createElement("div");
+  categoryContainer.style.cssText = "display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px;";
+
+  const updateCategorySelection = () => {
+    Array.from(categoryContainer.children).forEach(child => {
+      const catKey = child.dataset.category;
+      const cfg = CATEGORY_CONFIG[catKey] || { color: '#6b7280' };
+      
+      // ✅ البحث عن الأيقونة سواء كانت span أو svg
+      const iconEl = child.querySelector('span') || child.querySelector('svg');
+
+      if (catKey === selectedCategory) {
+        child.style.setProperty('background', cfg.color, 'important');
+        child.style.setProperty('color', '#ffffff', 'important');
+        child.style.setProperty('border-color', cfg.color, 'important');
+        child.style.setProperty('box-shadow', `0 2px 8px ${cfg.color}66`, 'important');
+        
+        if (iconEl) {
+          iconEl.style.setProperty('color', '#ffffff', 'important');
+        }
+      } else {
+        child.style.setProperty('background', 'var(--bg-surface)', 'important');
+        child.style.setProperty('color', 'var(--text-primary)', 'important');
+        child.style.setProperty('border-color', 'var(--border-light)', 'important');
+        child.style.setProperty('box-shadow', 'none', 'important');
+        
+        if (iconEl) {
+          iconEl.style.setProperty('color', cfg.color || 'var(--text-muted)', 'important');
+        }
+      }
+    });
+  };
+
+  categoryOptions.forEach(cat => {
+    const cfg = CATEGORY_CONFIG[cat] || { icon: 'tag', color: '#6b7280' };
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.dataset.category = cat;
+    btn.style.cssText = `
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 14px;
+      border: 1.5px solid var(--border-light);
+      border-radius: 20px;
+      background: var(--bg-surface);
+      color: var(--text-primary);
+      font-family: var(--font-handwritten);
+      font-size: 14px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      -webkit-tap-highlight-color: transparent;
+    `;
+    
+    btn.innerHTML = `
+      <span data-lucide="${cfg.icon}" style="width: 16px; height: 16px; pointer-events: none;"></span> 
+      ${typeof t === 'function' ? t(cat.toLowerCase(), cat) : cat}
+    `;
+
+    btn.addEventListener('click', () => {
+      selectedCategory = cat;
+      updateCategorySelection();
+    });
+
+    categoryContainer.appendChild(btn);
+  });
+
+  modalBody.appendChild(categoryContainer);
+  
+  // تهيئة الشكل الأولي بعد إضافة الأزرار
+  setTimeout(() => {
+    updateCategorySelection();
+    if (typeof debouncedLucide === 'function') debouncedLucide(30);
+  }, 50);
+
+  return {
+    getSelectedCategory: () => selectedCategory
+  };
+}
+
+// ========================================
 // ✅ Debounce للحقول القابلة للكتابة
 // ========================================
 function _taskDebounce(fn, delay = 400) {
@@ -313,7 +410,6 @@ function renderTasks() {
 
   app.replaceChildren();
 
-  // ===== العنوان وزر الإضافة =====
   const headerDiv = document.createElement("div");
   headerDiv.style.cssText = "display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;flex-wrap:wrap;gap:12px;";
 
@@ -342,7 +438,6 @@ function renderTasks() {
 
   app.appendChild(headerDiv);
 
-  // ===== شريط البحث =====
   const searchDiv = document.createElement("div");
   searchDiv.style.cssText = "margin-bottom:16px;position:relative;";
 
@@ -376,7 +471,6 @@ function renderTasks() {
   searchDiv.appendChild(searchInput);
   app.appendChild(searchDiv);
 
-  // ===== الفلاتر =====
   const filterDiv = document.createElement("div");
   filterDiv.id = "task-filters";
   filterDiv.style.cssText = "display:flex;gap:10px;margin-bottom:16px;flex-wrap:wrap;";
@@ -386,7 +480,6 @@ function renderTasks() {
   filterLabel.style.cssText = "font-size:14px;font-weight:500;";
   filterDiv.appendChild(filterLabel);
 
-  // ✅ زر "الكل"
   const filterAll = document.createElement("button");
   filterAll.type = "button";
   filterAll.textContent = typeof t === 'function' ? t('all', 'All') : "All";
@@ -394,7 +487,6 @@ function renderTasks() {
   filterAll.dataset.filter = "all";
   filterDiv.appendChild(filterAll);
 
-  // ✅ أزرار الأولويات (بأيقونات Lucide)
   Object.keys(PRIORITY_CONFIG).forEach(function (priorityKey) {
     const cfg = PRIORITY_CONFIG[priorityKey];
     const btn = document.createElement("button");
@@ -412,12 +504,10 @@ function renderTasks() {
 
   app.appendChild(filterDiv);
 
-  // ===== قائمة المهام =====
   const taskList = document.createElement("div");
   taskList.id = "task-list";
   app.appendChild(taskList);
 
-  // ===== إضافة أحداث الفلاتر =====
   filterDiv.querySelectorAll(".filter-btn").forEach(function (btn) {
     btn.addEventListener("click", function () {
       filterDiv.querySelectorAll(".filter-btn").forEach(function (b) {
@@ -494,7 +584,6 @@ function renderTaskList(filter = "all", searchTerm = "") {
       const leftDiv = document.createElement("div");
       leftDiv.style.cssText = "display:flex;align-items:center;gap:12px;flex:1;min-width:0;";
 
-      // ===== زر إكمال المهمة =====
       const circleBtn = document.createElement("button");
       circleBtn.type = "button";
       circleBtn.className = "task-circle";
@@ -516,7 +605,6 @@ function renderTaskList(filter = "all", searchTerm = "") {
       const metaDiv = document.createElement("div");
       metaDiv.style.cssText = "display:flex;gap:8px;font-size:12px;color:#6b7280;flex-wrap:wrap;align-items:center;";
 
-      // ✅ الأولوية (بأيقونة Lucide)
       const priorityCfg = PRIORITY_CONFIG[task.priority] || PRIORITY_CONFIG.medium;
       const prioritySpan = document.createElement("span");
       prioritySpan.className = "task-category";
@@ -529,7 +617,6 @@ function renderTaskList(filter = "all", searchTerm = "") {
       prioritySpan.style.color = priorityCfg.color;
       metaDiv.appendChild(prioritySpan);
 
-      // ===== التصنيف =====
       const categorySpan = document.createElement("span");
       categorySpan.className = "task-category";
       const categoryKey = task.category ? task.category.toLowerCase() : "";
@@ -537,7 +624,6 @@ function renderTaskList(filter = "all", searchTerm = "") {
       categorySpan.textContent = translatedCategory || task.category || "";
       metaDiv.appendChild(categorySpan);
 
-      // ===== تاريخ الاستحقاق =====
       if (task.dueDate) {
         const dateSpan = document.createElement("span");
         dateSpan.className = "task-date";
@@ -570,7 +656,6 @@ function renderTaskList(filter = "all", searchTerm = "") {
       const rightDiv = document.createElement("div");
       rightDiv.style.cssText = "display:flex;gap:6px;flex-shrink:0;";
 
-      // ===== زر التعديل =====
       const editBtn = document.createElement("button");
       editBtn.type = "button";
       editBtn.innerHTML = '<span data-lucide="pencil" style="width:16px;height:16px;pointer-events:none;"></span>';
@@ -582,7 +667,6 @@ function renderTaskList(filter = "all", searchTerm = "") {
         openEditTaskModal(task);
       });
 
-      // ===== زر الحذف =====
       const deleteBtn = document.createElement("button");
       deleteBtn.type = "button";
       deleteBtn.innerHTML = '<span data-lucide="trash-2" style="width:16px;height:16px;pointer-events:none;"></span>';
@@ -642,7 +726,6 @@ function openAddTaskModal() {
   });
   modal.body.appendChild(textField.field);
 
-  // ✅ حماية من Password Managers
   if (typeof window._applyInputProtection === 'function') {
     window._applyInputProtection(textField.input, 'text');
   }
@@ -683,20 +766,9 @@ function openAddTaskModal() {
   });
   modal.body.appendChild(priorityGrid);
 
-  const categoryField = createModalField({
-    id: 'task-category-select',
-    label: typeof t === 'function' ? t('category', 'Category') : 'Category',
-    type: 'select',
-    value: categoryOptions[0],
-    options: categoryOptions.map(cat => {
-      const catKey = cat.toLowerCase();
-      const translatedCat = (typeof t === 'function' && t(catKey) !== catKey) ? t(catKey, cat) : cat;
-      return { value: cat, label: translatedCat };
-    })
-  });
-  modal.body.appendChild(categoryField.field);
+  // ✅ استخدام واجهة التصنيفات الجديدة
+  const categoryUI = buildCategoryChipsUI(categoryOptions[0], modal.body);
 
-  // ✅ حقل تاريخ نصي مع أزرار سريعة
   const dateField = buildDateFieldWithShortcuts({
     id: 'task-date-input',
     label: typeof t === 'function' ? t('due_date', 'Due Date (optional)') : 'Due Date (optional)',
@@ -726,7 +798,6 @@ function openAddTaskModal() {
           return;
         }
 
-        // ✅ التحقق من صحة التاريخ
         const dueDateValue = dateField.input.value.trim();
         if (dueDateValue && !isValidDateString(dueDateValue)) {
           dateField.input.classList.add("modal-base-input-error");
@@ -744,7 +815,7 @@ function openAddTaskModal() {
         const newTask = addTask({
           text: text,
           priority: selectedPriority,
-          category: categoryField.input.value,
+          category: categoryUI.getSelectedCategory(),
           dueDate: dueDateValue || null
         });
 
@@ -794,7 +865,6 @@ function openEditTaskModal(task) {
   });
   modal.body.appendChild(textField.field);
 
-  // ✅ حماية من Password Managers
   if (typeof window._applyInputProtection === 'function') {
     window._applyInputProtection(textField.input, 'text');
   }
@@ -835,20 +905,9 @@ function openEditTaskModal(task) {
   });
   modal.body.appendChild(priorityGrid);
 
-  const categoryField = createModalField({
-    id: 'task-category-select',
-    label: typeof t === 'function' ? t('category', 'Category') : 'Category',
-    type: 'select',
-    value: task.category || categoryOptions[0],
-    options: categoryOptions.map(cat => {
-      const catKey = cat.toLowerCase();
-      const translatedCat = (typeof t === 'function' && t(catKey) !== catKey) ? t(catKey, cat) : cat;
-      return { value: cat, label: translatedCat };
-    })
-  });
-  modal.body.appendChild(categoryField.field);
+  // ✅ استخدام واجهة التصنيفات الجديدة مع التصنيف المحفوظ مسبقاً
+  const categoryUI = buildCategoryChipsUI(task.category || categoryOptions[0], modal.body);
 
-  // ✅ حقل تاريخ نصي مع أزرار سريعة
   const dateField = buildDateFieldWithShortcuts({
     id: 'task-date-input',
     label: typeof t === 'function' ? t('due_date', 'Due Date') : 'Due Date',
@@ -878,7 +937,6 @@ function openEditTaskModal(task) {
           return;
         }
 
-        // ✅ التحقق من صحة التاريخ
         const dueDateValue = dateField.input.value.trim();
         if (dueDateValue && !isValidDateString(dueDateValue)) {
           dateField.input.classList.add("modal-base-input-error");
@@ -896,7 +954,7 @@ function openEditTaskModal(task) {
         const success = updateTask(task.id, {
           text: text,
           priority: selectedPriority,
-          category: categoryField.input.value,
+          category: categoryUI.getSelectedCategory(),
           dueDate: dueDateValue || null
         });
 
@@ -976,7 +1034,6 @@ function openCompleteTaskModal(task) {
   });
   modal.body.appendChild(difficultyGrid);
 
-  // ✅ حقل تاريخ نصي مع أزرار سريعة
   const dateField = buildDateFieldWithShortcuts({
     id: 'completion-date-input',
     label: typeof t === 'function' ? t('completion_date', 'Completion date') : 'Completion date',
@@ -998,10 +1055,8 @@ function openCompleteTaskModal(task) {
       label: '<span data-lucide="check"></span> ' + (typeof t === 'function' ? t('done', 'Done') : 'Done'),
       type: 'primary',
       onClick: () => {
-        // ✅ التحقق من صحة التاريخ
         const completionDateValue = dateField.input.value.trim();
         if (!completionDateValue) {
-          // إذا كان فارغاً، استخدم اليوم
           dateField.input.value = getTodayDateString();
         } else if (!isValidDateString(completionDateValue)) {
           dateField.input.classList.add("modal-base-input-error");
@@ -1041,7 +1096,6 @@ function openCompleteTaskModal(task) {
 // ========================================
 // ✅ دوال إضافية (تستخدم getTasksCopy)
 // ========================================
-
 function getActiveTasks() {
   const tasks = (typeof getTasksCopy === 'function')
     ? getTasksCopy()
@@ -1089,10 +1143,10 @@ window.getOverdueTasks = getOverdueTasks;
 window.getTodayTasks = getTodayTasks;
 window.isValidDateString = isValidDateString;
 
-// ✅ تصدير الإعدادات (للاستخدام في ملفات أخرى مثل achievements.js)
 window.PRIORITY_CONFIG = PRIORITY_CONFIG;
 window.DIFFICULTY_CONFIG = DIFFICULTY_CONFIG;
+window.CATEGORY_CONFIG = CATEGORY_CONFIG;
 window.buildPriorityIconHTML = buildPriorityIconHTML;
 window.buildDifficultyIconHTML = buildDifficultyIconHTML;
 
-console.log("✅ Tasks.js v2.5 loaded successfully! (Text Date Input)");
+console.log("✅ Tasks.js v2.8 loaded successfully! (Category Chips UI + A11y Fixed)");
